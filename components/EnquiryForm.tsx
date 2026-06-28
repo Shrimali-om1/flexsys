@@ -11,14 +11,34 @@ const PRODUCT_TYPES = [
   "Other / Custom Requirement",
 ];
 
-export default function EnquiryForm() {
-  const [sent, setSent] = useState(false);
+type Status = "idle" | "loading" | "success" | "error";
 
-  function handleSubmit(e: React.FormEvent) {
+export default function EnquiryForm() {
+  const [status, setStatus] = useState<Status>("idle");
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSent(true);
-    setTimeout(() => setSent(false), 3000);
-    // TODO: wire this up to an actual form handler / API route / email service.
+    setStatus("loading");
+
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+
+    try {
+      const res = await fetch("https://formspree.io/f/xvzjrvzl", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (res.ok) {
+        setStatus("success");
+        form.reset();
+      } else {
+        setStatus("error");
+      }
+    } catch {
+      setStatus("error");
+    }
   }
 
   return (
@@ -27,26 +47,26 @@ export default function EnquiryForm() {
       <div className="form-row">
         <div className="form-field">
           <label htmlFor="fullName">Full Name *</label>
-          <input id="fullName" type="text" placeholder="Your name" required />
+          <input id="fullName" name="fullName" type="text" placeholder="Your name" required />
         </div>
         <div className="form-field">
           <label htmlFor="company">Company</label>
-          <input id="company" type="text" placeholder="Company name" />
+          <input id="company" name="company" type="text" placeholder="Company name" />
         </div>
       </div>
       <div className="form-row">
         <div className="form-field">
           <label htmlFor="phone">Phone *</label>
-          <input id="phone" type="tel" placeholder="+91 00000 00000" required />
+          <input id="phone" name="phone" type="tel" placeholder="+91 00000 00000" required />
         </div>
         <div className="form-field">
           <label htmlFor="email">Email *</label>
-          <input id="email" type="email" placeholder="you@company.com" required />
+          <input id="email" name="email" type="email" placeholder="you@company.com" required />
         </div>
       </div>
       <div className="form-field">
         <label htmlFor="productType">Product Type *</label>
-        <select id="productType" defaultValue="" required>
+        <select id="productType" name="productType" defaultValue="" required>
           <option value="" disabled>
             Select product type...
           </option>
@@ -58,27 +78,49 @@ export default function EnquiryForm() {
       <div className="form-row">
         <div className="form-field">
           <label htmlFor="bore">Bore Size (I.D.)</label>
-          <input id="bore" type="text" placeholder={'e.g. 1" / 1/2"'} />
+          <input id="bore" name="bore" type="text" placeholder={'e.g. 1" / 1/2"'} />
         </div>
         <div className="form-field">
           <label htmlFor="length">Length Required</label>
-          <input id="length" type="text" placeholder="e.g. 30 meters x 20 lengths" />
+          <input id="length" name="length" type="text" placeholder="e.g. 30 meters x 20 lengths" />
         </div>
       </div>
       <div className="form-field">
         <label htmlFor="location">City / State</label>
-        <input id="location" type="text" placeholder="Your location" />
+        <input id="location" name="location" type="text" placeholder="Your location" />
       </div>
       <div className="form-field">
         <label htmlFor="requirements">Additional Requirements / Specifications</label>
         <textarea
           id="requirements"
+          name="requirements"
           placeholder="Please specify: working pressure, standard/grade, quantity, application details, and any other requirements..."
         />
       </div>
-      <button className="btn-submit" type="submit" style={sent ? { background: "#1a6b2e" } : undefined}>
-        {sent ? "Enquiry Sent ✓" : "Send Enquiry →"}
+
+      <button
+        className="btn-submit"
+        type="submit"
+        disabled={status === "loading" || status === "success"}
+        style={status === "success" ? { background: "#1a6b2e" } : undefined}
+      >
+        {status === "loading" && "Sending…"}
+        {status === "success" && "Enquiry Sent ✓"}
+        {status === "error" && "Send Enquiry →"}
+        {status === "idle" && "Send Enquiry →"}
       </button>
+
+      {status === "success" && (
+        <p style={{ textAlign: "center", color: "#1a6b2e", fontWeight: 600, marginTop: "0.6rem" }}>
+          ✅ Thank you! We&apos;ll get back to you shortly.
+        </p>
+      )}
+      {status === "error" && (
+        <p style={{ textAlign: "center", color: "#c0392b", fontWeight: 600, marginTop: "0.6rem" }}>
+          ❌ Something went wrong. Please try again or email us directly.
+        </p>
+      )}
+
       <a
         href="/flexsys-product-catalogue.pdf"
         download
